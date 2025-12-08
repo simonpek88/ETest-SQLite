@@ -728,7 +728,7 @@ def questoWord():
                         textQues.font.size = Pt(quesFS)
                         aa = row[2].replace("；", ";").split(";")
                         pOption = None
-                        if each != "填空题":
+                        if each != "填空题" and each != "判断题":
                             pOption = quesDOC.add_paragraph()
                         if each == "单选题" or each == "多选题":
                             qa = row[1].replace("；", ";").split(";")
@@ -737,8 +737,9 @@ def questoWord():
                             textOption = pOption.add_run(tmp)
                             textOption.font.size = Pt(optionFS)
                         elif each == "判断题":
-                            textOption = pOption.add_run(f"A. 正确{' ' * 15}B. 错误{' ' * 15}")
-                            textOption.font.size = Pt(optionFS)
+                            pass
+                            #textOption = pOption.add_run(f"A. 正确{' ' * 15}B. 错误{' ' * 15}")
+                            #textOption.font.size = Pt(optionFS)
                         #textOption.font.name = "Microsoft YaHei"
                         #textOption.element.rPr.rFonts.set(qn("w:eastAsia"), "Microsoft YaHei")
                         #textOption.italic = True
