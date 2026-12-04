@@ -2,8 +2,8 @@
 
 - E-Test 考试系统
 
-    ![E-Test ver](https://img.shields.io/badge/ver-0.48.4844-blue.svg)
-    ![E-Test updated](https://img.shields.io/badge/updated-2025/12/08%2013:14-orange.svg)
+    ![E-Test ver](https://img.shields.io/badge/ver-0.48.4847-blue.svg)
+    ![E-Test updated](https://img.shields.io/badge/updated-2026/12/01%2010:54-orange.svg)
     ![E-Test build](https://img.shields.io/badge/build-passing-green.svg)
 
 ## E-Test 考试系统 是一个前端基于 Streamlit 框架，后端基于Python数据处理的web应用，旨在帮助用户进行专业技能自我评估和提升。它包括考试、练习、查询和数据库设置及A.I.试题生成和答案解析等功能，为用户提供一个全面的学习和评估平台
@@ -15,7 +15,6 @@
   - [项目结构](#construction)
   - [功能](#functions)
   - [特色](#features)
-  - [演示](#demo)
   - [Git-Repository](#git-repository)
   - [License](#license)
 
@@ -93,10 +92,6 @@
 - 系统日志：系统记录用户的敏感操作，方便管理员进行管理和审计。
 - 系统兼容性：系统可以兼容多种浏览器，方便用户使用。
 - 系统易用性：系统界面友好，操作简单。
-
-## Demo
-
-[Demo in Streamlit Cloud](https://etest-app-simonpek88.streamlit.app/)
 
 ## Git Repository
 

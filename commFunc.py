@@ -154,8 +154,8 @@ def generContent(ques, option, quesType):
     return content
 
 
-def deepseek_AI(ques, option, quesType, useModel='deepseek-chat'):
-    # 模型版本可选deepseek-reasoner(R1)和deepseek-chat(V3) 默认V3
+def deepseek_AI(ques, option, quesType, useModel='deepseek-flash', thinking=False):
+    # 可选模型: deepseek-flash(V4.1 Flash, 默认)、deepseek-v4-pro; thinking=True 启用思考模式(原 R1)
     try:
         aikey = getEncryptKeys("deepseek")
         contentStr = generContent(ques, option, quesType)
@@ -173,7 +173,11 @@ def deepseek_AI(ques, option, quesType, useModel='deepseek-chat'):
                         "content": f"{contentStr}"
                     },
                 ],
-                stream=False
+                stream=False,
+                extra_body={
+                    "thinking": {"type": "enabled" if thinking else "disabled"},
+                    "reasoning_effort": "high" if thinking else "none"
+                }
             )
             return response.choices[0].message.content
         else:
@@ -183,28 +187,36 @@ def deepseek_AI(ques, option, quesType, useModel='deepseek-chat'):
         return ""
 
 
-def deepseek_AI_GenerQues(reference, quesType, quesCount, useModel='deepseek-chat'):
-    # 模型版本可选deepseek-reasoner(R1)和deepseek-chat(V3) 默认V3
-    aikey = getEncryptKeys("deepseek")
-    prompt = f"您是一名老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
-    prompt = prompt + "\n请按照以下格式出题\n题型: \n试题: \n选项: \n标准答案: \n试题解析: \n\n按以下内容出题\n参考资料:\n"
-    client = OpenAI(api_key=aikey, base_url="https://api.deepseek.com")
-    response = client.chat.completions.create(
-        model=useModel,
-        messages=[
-            {
-                "role": "system",
-                "content": prompt
-            },
-            {
-                "role": "user",
-                "content": reference
-            },
-        ],
-        stream=False
-    )
+def deepseek_AI_GenerQues(reference, quesType, quesCount, useModel='deepseek-flash', thinking=False):
+    # 可选模型: deepseek-flash(V4.1 Flash, 默认)、deepseek-v4-pro; thinking=True 启用思考模式(原 R1)
+    try:
+        aikey = getEncryptKeys("deepseek")
+        prompt = f"您是一名老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
+        prompt = prompt + "\n请按照以下格式出题\n题型: \n试题: \n选项: \n标准答案: \n试题解析: \n\n按以下内容出题\n参考资料:\n"
+        client = OpenAI(api_key=aikey, base_url="https://api.deepseek.com")
+        response = client.chat.completions.create(
+            model=useModel,
+            messages=[
+                {
+                    "role": "system",
+                    "content": prompt
+                },
+                {
+                    "role": "user",
+                    "content": reference
+                },
+            ],
+            stream=False,
+            extra_body={
+                "thinking": {"type": "enabled" if thinking else "disabled"},
+                "reasoning_effort": "high" if thinking else "none"
+            }
+        )
 
-    return response.choices[0].message.content
+        return response.choices[0].message.content
+    except Exception as e:
+        logging.error(f"An error occurred while generating questions with Deepseek AI: {e}")
+        return ""
 
 
 def qianfan_AI(ques, AImodel, option, quesType):

@@ -2684,6 +2684,7 @@ def addFavQues(favRow):
 @st.fragment
 def exam(row):
     option, AIModelName, AIOption, AIOptionIndex = [], "", [], 0
+    AIModel, AIModelThinking = "", False
     st.session_state.answer = ""
     flagAIUpdate = bool(getParam("A.I.答案解析更新至题库", st.session_state.StationCN))
     sql = f"SELECT paramName, param from setup_{st.session_state.StationCN} where paramType = 'others' and paramName like '%大模型' order by ID"
@@ -2793,11 +2794,11 @@ def exam(row):
                     elif AIModelType == "详细":
                         AIModel = "ERNIE-Speed-8K"
                 elif AIModelName == "DeepSeek大模型":
-                    AIModelType = st.radio(label="请设置模型版本", options=("R1", "V3"), index=0, horizontal=True, help="R1推理好速度慢, V3推理快速结果尚可")
-                    if AIModelType == "R1":
-                        AIModel = "deepseek-reasoner"
-                    elif AIModelType == "V3":
-                        AIModel = "deepseek-chat"
+                    AIModelType = st.radio(label="请设置模型版本", options=("Pro", "Flash"), index=1, horizontal=True, help="Pro为思考模式(较慢), Flash为非思考模式(较快, 默认)")
+                    if AIModelType == "Pro":
+                        AIModel, AIModelThinking = "deepseek-flash", True
+                    elif AIModelType == "Flash":
+                        AIModel, AIModelThinking = "deepseek-flash", False
                 else:
                     AIModelType = ''
                 if buttonAnalysis:
@@ -2812,7 +2813,7 @@ def exam(row):
                     elif AIModelName == "讯飞星火大模型":
                         AIAnswer = xunfei_xh_AI(row[1], option, row[4])
                     elif AIModelName == "DeepSeek大模型":
-                        AIAnswer = deepseek_AI(row[1], option, row[4], AIModel)
+                        AIAnswer = deepseek_AI(row[1], option, row[4], AIModel, AIModelThinking)
                     AIAnswerInfo.empty()
                     if AIAnswer != "" and AIAnswer.find("无法直接回答") == -1 and AIAnswer.find("尚未查询") == -1 and AIAnswer.find("我不确定您想要表达什么意思") == -1 and AIAnswer.find("由于信息不足，无法给出准确答案") == -1 and AIAnswer.find("无法确定正确答案") == -1 and AIAnswer.find("无法提供准确答案") == -1:
                         if AIAnswer.startswith(":"):
@@ -3855,7 +3856,6 @@ if st.session_state.logged_in:
                         sac.MenuItem('Changelog', icon='view-list'),
                         sac.MenuItem('Readme', icon='github'),
                         sac.MenuItem('使用手册', icon='question-diamond'),
-                        sac.MenuItem('彩蛋', icon='images'),
                         sac.MenuItem('关于...', icon='link-45deg'),
                     ]),
                 ], open_index=[1], open_all=False)
@@ -3878,7 +3878,6 @@ if st.session_state.logged_in:
                         sac.MenuItem('Changelog', icon='view-list'),
                         sac.MenuItem('Readme', icon='github'),
                         sac.MenuItem('使用手册', icon='question-diamond'),
-                        sac.MenuItem('彩蛋', icon='images'),
                         sac.MenuItem('关于...', icon='link-45deg'),
                     ]),
                 ], open_index=[1, 2, 3, 4, 5, 6], open_all=False)
