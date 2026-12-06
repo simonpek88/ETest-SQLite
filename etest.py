@@ -348,7 +348,7 @@ def aboutInfo():
     st.subheader("关于本软件", divider="rainbow")
     st.subheader(":blue[Powered by Python and Streamlit]")
     cols_limit = 5
-    module_pack = ['Python', 'MySQL', 'Streamlit', 'Pandas', 'Python-Docx', 'Openpyxl', 'DeepSeek', '通义万相']
+    module_pack = ['Python', 'MySQL', 'Streamlit', 'Pandas', 'Python-Docx', 'Openpyxl', 'DeepSeek', '通义千问', 'Kimi']
     module_img = st.columns(cols_limit)
     for index, value in enumerate(module_pack):
         module_img[index % cols_limit].caption(value)
@@ -2787,7 +2787,7 @@ def exam(row):
                 with col2:
                     buttonDelAnalysis = st.button("删除本题答案解析")
                 if AIModelName == "Kimi大模型":
-                    AIModel = "kimi-k3"
+                    AIModel = "kimi-k3.1-pro"
                     AIModelType = ""
                 elif AIModelName == "DeepSeek大模型":
                     AIModelType = st.radio(label="请设置模型版本", options=("Pro", "Flash"), index=1, horizontal=True, help="Pro为思考模式(较慢), Flash为非思考模式(较快, 默认)")
