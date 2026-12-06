@@ -1294,8 +1294,8 @@ def AIGenerQues():
     quesRefer = st.text_area("请输入参考资料")
     AIModelNamePack = st.multiselect(
         "可选LLM大模型",
-        ["DeepSeek", "文心千帆", "讯飞星火"],
-        ["DeepSeek", "文心千帆", "讯飞星火"],
+        ["DeepSeek", "Kimi", "通义千问"],
+        ["DeepSeek", "Kimi", "通义千问"],
     )
     quesTypePack = st.multiselect(
         "请选择要生成的题型",
@@ -1323,11 +1323,11 @@ def AIGenerQues():
                     for AIModelName in AIModelNamePack:
                         with infoArea.container(border=True):
                             st.info(f"正在使用 :red[{AIModelName}大模型] 进行:blue[{quesType}] 试题生成, 请稍等...")
-                        if AIModelName == "文心千帆":
+                        if AIModelName == "Kimi":
                             ques = qianfan_AI_GenerQues(quesRefer, quesType, quesCount, "ERNIE-Speed-8K")
                         elif AIModelName == "DeepSeek":
                             ques = deepseek_AI_GenerQues(quesRefer, quesType, quesCount)
-                        elif AIModelName == "讯飞星火":
+                        elif AIModelName == "通义千问":
                             ques = xunfei_xh_AI_GenerQues(quesRefer, quesType, quesCount)
                         else:
                             ques = ""
@@ -1363,7 +1363,7 @@ def AIGenerQues():
                                                     for each3 in chars:
                                                         each2 = each2.replace(f"{each3}.", "").strip()
                                                     qOption = qOption + each2 + ";"
-                                                if AIModelName == "讯飞星火" and len(Option) == 1:
+                                                if AIModelName == "通义千问" and len(Option) == 1:
                                                     qOption = qOption[:-1]
                                                     qOption = qOption.replace("  ", ";")
                                                     revDisplayOption = str(displayOption)
@@ -2560,7 +2560,7 @@ def calcScore():
                     userAP = row[2].split(";")
                     quesAP = row[0].split(";")
                     if fibQues.count("()") == len(userAP):
-                        #st.toast("正在使用 :red[讯飞星火大模型] 对答案进行分析, 请稍等...")
+                        #st.toast("正在使用 :red[通义千问大模型] 对答案进行分析, 请稍等...")
                         for index, value in enumerate(userAP):
                             b1 = fibQues.find("()")
                             c1 = fibQues2.find("()")
@@ -2765,8 +2765,8 @@ def exam(row):
         with col3:
             AIOptionIndex = sac.segmented(
                 items=[
-                    sac.SegmentedItem(label="讯飞"),
-                    sac.SegmentedItem(label="百度"),
+                    sac.SegmentedItem(label="千问"),
+                    sac.SegmentedItem(label="Kimi"),
                     sac.SegmentedItem(label="深索"),
                 ], label="可选LLM大模型", index=AIOptionIndex, align="start", color="red", return_index=True
             )
@@ -2787,7 +2787,7 @@ def exam(row):
                     buttonAnalysis = st.button(f"A.I.答案解析模型 :green[{AIModelName.replace('大模型', '')}]")
                 with col2:
                     buttonDelAnalysis = st.button("删除本题答案解析")
-                if AIModelName == "文心千帆大模型":
+                if AIModelName == "Kimi大模型":
                     AIModelType = st.radio(label="请设置生成内容类型", options=("简洁", "详细"), index=0, horizontal=True, help="返回结果类型, 详细型附加了很多解释内容")
                     if AIModelType == "简洁":
                         AIModel = "ERNIE Speed-AppBuilder"
@@ -2808,9 +2808,9 @@ def exam(row):
                             st.info(f"正在使用 :red[{AIModelName.replace('大模型', '')} {AIModelType}] 获取答案解析, 内容不能保证正确, 仅供参考! 请稍等...")
                         else:
                             st.info(f"正在使用 :red[{AIModelName.replace('大模型', '')}] 获取答案解析, 内容不能保证正确, 仅供参考! 请稍等...")
-                    if AIModelName == "文心千帆大模型":
+                    if AIModelName == "Kimi大模型":
                         AIAnswer = qianfan_AI(row[1], AIModel, option, row[4])
-                    elif AIModelName == "讯飞星火大模型":
+                    elif AIModelName == "通义千问大模型":
                         AIAnswer = xunfei_xh_AI(row[1], option, row[4])
                     elif AIModelName == "DeepSeek大模型":
                         AIAnswer = deepseek_AI(row[1], option, row[4], AIModel, AIModelThinking)
@@ -3742,14 +3742,11 @@ def aiGenerate_Image():
     genImageMode = sac.segmented(
         items=[
             sac.SegmentedItem(label="通义万相"),
-            sac.SegmentedItem(label="讯飞星火"),
         ], label="可选LLM大模型", index=0, align="start", color="red"
     )
     txt_generate_image = st.text_input("输入文字，点击按钮即可生成图片", placeholder="一只坐着的橘黄色的猫，表情愉悦，活泼可爱，逼真准确，请勿包含敏感词汇")
     if genImageMode == "通义万相":
         txt_generate_image_neg = st.text_input("用来描述不希望在画面中看到的内容", placeholder="低分辨率、错误、最差质量、低质量、残缺、多余的手指、比例不良等")
-    else:
-        txt_generate_image_neg = ""
     btn_generate_image = st.button("生成图片")
     if btn_generate_image and txt_generate_image != "":
         result = [False, ""]
@@ -3758,9 +3755,6 @@ def aiGenerate_Image():
             st.info(f"正在使用 :green[{genImageMode}] 生成图片, 请稍等...")
         if genImageMode == "通义万相":
             result = tywx_generate_image(txt_generate_image.strip(), txt_generate_image_neg.strip())
-
-        elif genImageMode == "讯飞星火":
-            result = xfxh_generate_image(txt_generate_image.strip())
         if result[0]:
             st.image(result[1])
         else:
@@ -3784,6 +3778,15 @@ def display_weather(city_code):
         wcol[2].metric(label='数据更新时间', value=f"{weather_info['reporttime'][5:]}")
         # 设置度量卡片的样式
         style_metric_cards(border_left_color="#8581d9")
+
+
+def ENCYPassword():
+    st.subheader(":blue[密码加密]", divider="rainbow")
+    st.markdown("**请输入要加密的密码**")
+    pwd_input = st.text_input("请输入要加密的密码", placeholder="请输入要加密的密码", autocomplete="off")
+    if pwd_input:
+        enc_pwd = getUserEDKeys(pwd_input, "enc")
+        st.markdown(f"**加密后的密码为: {enc_pwd}**")
 
 
 global APPNAME_CN, APPNAME_EN, EMOJI, STATIONPACK, CITYCODE
@@ -3850,6 +3853,7 @@ if st.session_state.logged_in:
                     sac.MenuItem('账户', icon='person-gear', children=[
                         sac.MenuItem('密码修改', icon='key'),
                         sac.MenuItem('密码重置', icon='bootstrap-reboot'),
+                        sac.MenuItem('密码重构', icon='bootstrap-reboot'),
                         sac.MenuItem('登出', icon='box-arrow-right'),
                     ]),
                     sac.MenuItem('关于', icon='layout-wtf', children=[
@@ -4149,7 +4153,7 @@ if st.session_state.logged_in:
                 AIModel.append(value[0])
                 if value[1] == 1:
                     AIModelIndex = index
-            st.radio("选择LLM大模型", options=AIModel, index=AIModelIndex, key="AIModel", horizontal=True, on_change=updateAIModel, help="讯飞输出质量高, 规范引用准确, 建议选用;文心千帆输出速度快, 内容可用;DeepSeek内容准确性相对高一些")
+            st.radio("选择LLM大模型", options=AIModel, index=AIModelIndex, key="AIModel", horizontal=True, on_change=updateAIModel, help="通义千问输出质量高, 规范引用准确, 建议选用;Kimi输出速度快, 内容可用;DeepSeek内容准确性相对高一些")
         st.divider()
         buttonReset = st.button("重置所有设置", type="primary")
         if buttonReset:
@@ -4189,6 +4193,8 @@ if st.session_state.logged_in:
         changePassword()
     elif selected == "密码重置":
         resetPassword()
+    elif selected == "密码重构":
+        ENCYPassword()
     elif selected == "登出":
         logout()
     elif selected == "Changelog":
