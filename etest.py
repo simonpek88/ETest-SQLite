@@ -15,7 +15,6 @@ import pandas as pd
 import plotly.graph_objects as go
 import pydeck as pdk
 import streamlit as st
-import streamlit.components.v1 as components
 import streamlit_antd_components as sac
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
@@ -35,8 +34,7 @@ from commFunc import (GenerExam, deepseek_AI, deepseek_AI_GenerQues,
                       execute_sql, execute_sql_and_commit, fibJudge_AI,
                       getParam, getUserEDKeys, kimi_AI, kimi_AI_GenerQues,
                       shortAnswerJudge_AI, tongyi_AI, tongyi_AI_fib,
-                      tongyi_AI_GenerQues, updateActionUser,
-                      updatePyFileinfo)
+                      tongyi_AI_GenerQues, updateActionUser, updatePyFileinfo)
 from commModules import (ClearTables, clearModifyQues, get_update_content,
                          getStationCNALL, getVerInfo, reviseQues)
 from gd_weather import get_city_weather
@@ -2789,7 +2787,7 @@ def exam(row):
                 with col2:
                     buttonDelAnalysis = st.button("删除本题答案解析")
                 if AIModelName == "Kimi大模型":
-                    AIModel = "kimi-k2.5"
+                    AIModel = "kimi-k3"
                     AIModelType = ""
                 elif AIModelName == "DeepSeek大模型":
                     AIModelType = st.radio(label="请设置模型版本", options=("Pro", "Flash"), index=1, horizontal=True, help="Pro为思考模式(较慢), Flash为非思考模式(较快, 默认)")
@@ -2951,7 +2949,7 @@ def displayTimeCountdown():
                 st.warning(f"⚠️ :red[考试剩余时间已不足{int(remainingTime / 60) + 1}分钟, 请抓紧时间完成考试!]")
             with info1:
                 if remindTimeText != "":
-                    components.html(remindTimeText, height=94)
+                    st.iframe(remindTimeText, height=94)
         sql = f"SELECT count(ID) from {st.session_state.examFinalTable} where userAnswer <> ''"
         acAnswer1 = execute_sql(cur, sql)[0][0]
         sql = f"SELECT count(ID) from {st.session_state.examFinalTable} where userAnswer = ''"
@@ -2969,22 +2967,22 @@ def displayTimeCountdown():
 
 @st.fragment
 def displayBigTime():
-    components.html(open("./MyComponentsScript/Clock-Big.txt", "r", encoding="utf-8").read(), height=140)
+    st.iframe(open("./MyComponentsScript/Clock-Big.txt", "r", encoding="utf-8").read(), height=140)
 
 
 @st.fragment
 def displaySmallTime():
-    components.html(open("./MyComponentsScript/Clock-Small.txt", "r", encoding="utf-8").read(), height=34)
+    st.iframe(open("./MyComponentsScript/Clock-Small.txt", "r", encoding="utf-8").read(), height=34)
 
 
 @st.fragment
 def displaySmallClock():
-    components.html(open("./MyComponentsScript/Clock-Number.txt", "r", encoding="utf-8").read(), height=30)
+    st.iframe(open("./MyComponentsScript/Clock-Number.txt", "r", encoding="utf-8").read(), height=30)
 
 
 @st.fragment
 def displayBigTimeCircle():
-    components.html(open("./MyComponentsScript/Clock-Big-Circle.txt", "r", encoding="utf-8").read(), height=260)
+    st.iframe(open("./MyComponentsScript/Clock-Big-Circle.txt", "r", encoding="utf-8").read(), height=260)
 
 
 @st.fragment
@@ -2992,7 +2990,7 @@ def displayVisitCounter():
     sql = "SELECT pyLM from verinfo where pyFile = 'visitcounter'"
     visitcount = execute_sql(cur, sql)[0][0]
     countScript = (open("./MyComponentsScript/FlipNumber.txt", "r", encoding="utf-8").read()).replace("visitcount", str(visitcount))
-    components.html(countScript, height=40)
+    st.iframe(countScript, height=40)
 
 
 @st.fragment
@@ -3017,7 +3015,7 @@ def displayAppInfo(txt_height=400):
     #infoStr = infoStr.replace("用户评价", f"用户评价: {EMOJI[int(likeCM) - 1][0]} {likeCM} I feel {EMOJI[int(likeCM) - 1][1]}")
     update_type, update_content = get_update_content(f"./CHANGELOG.md")
     infoStr = infoStr.replace("更新内容", f"更新内容: {update_type} - {update_content}")
-    components.html(infoStr, height=txt_height)
+    st.iframe(infoStr, height=txt_height)
 
 
 @st.fragment

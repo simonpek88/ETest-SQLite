@@ -322,9 +322,9 @@ def tongyi_AI_fib(ques, ques2, useModel='qwen-plus'):
         return ""
 
 
-def kimi_AI(ques, option, quesType, useModel='kimi-k2.5'):
+def kimi_AI(ques, option, quesType, useModel='kimi-k3'):
     # Kimi(月之暗面) AI 解析模块
-    # 可选模型: kimi-k2.5(默认)、kimi-k3、kimi-k3.1-pro 等
+    # 可选模型: kimi-k3、kimi-k3.1-pro 等
     try:
         aikey = getEncryptKeys("kimi")
         contentStr = generContent(ques, option, quesType)
@@ -352,9 +352,9 @@ def kimi_AI(ques, option, quesType, useModel='kimi-k2.5'):
         return ""
 
 
-def kimi_AI_GenerQues(reference, quesType, quesCount, useModel='kimi-k2.5'):
+def kimi_AI_GenerQues(reference, quesType, quesCount, useModel='kimi-k3'):
     # Kimi(月之暗面) AI 出题模块
-    # 可选模型: kimi-k2.5(默认)、kimi-k3、kimi-k3.1-pro 等
+    # 可选模型: kimi-k3、kimi-k3.1-pro 等
     try:
         aikey = getEncryptKeys("kimi")
         prompt = f"您是一名专业老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
@@ -387,7 +387,7 @@ def fibJudge_AI(ques, stdAnswer, userAnswer, AIModelName="通义千问"):
     try:
         modelConf = {
             "通义千问": {"key": "tyqw", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
-            "Kimi": {"key": "kimi", "base_url": "https://api.moonshot.cn/v1", "model": "kimi-k2.5"},
+            "Kimi": {"key": "kimi", "base_url": "https://api.moonshot.cn/v1", "model": "kimi-k3"},
             "DeepSeek": {"key": "deepseek", "base_url": "https://api.deepseek.com", "model": "deepseek-flash"},
         }
         conf = modelConf.get(AIModelName)
@@ -426,7 +426,7 @@ def shortAnswerJudge_AI(ques, refAnswer, userAnswer, AIModelName="通义千问")
     try:
         modelConf = {
             "通义千问": {"key": "tyqw", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
-            "Kimi": {"key": "kimi", "base_url": "https://api.moonshot.cn/v1", "model": "kimi-k2.5"},
+            "Kimi": {"key": "kimi", "base_url": "https://api.moonshot.cn/v1", "model": "kimi-k3"},
             "DeepSeek": {"key": "deepseek", "base_url": "https://api.deepseek.com", "model": "deepseek-flash"},
         }
         conf = modelConf.get(AIModelName)
