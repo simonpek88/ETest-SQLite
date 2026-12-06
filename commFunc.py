@@ -420,6 +420,47 @@ def fibJudge_AI(ques, stdAnswer, userAnswer, AIModelName="通义千问"):
         return f"【错误】{AIModelName} 判断失败: {e}"
 
 
+def shortAnswerJudge_AI(ques, refAnswer, userAnswer, AIModelName="通义千问"):
+    # 简答题答案判断模块: 依据题目+参考答案要点+用户回答, 判断是否正确及关键点覆盖情况, 返回 Markdown 格式
+    # AIModelName 可选: 通义千问(默认) / Kimi / DeepSeek
+    try:
+        modelConf = {
+            "通义千问": {"key": "tyqw", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
+            "Kimi": {"key": "kimi", "base_url": "https://api.moonshot.cn/v1", "model": "kimi-k2.5"},
+            "DeepSeek": {"key": "deepseek", "base_url": "https://api.deepseek.com", "model": "deepseek-flash"},
+        }
+        conf = modelConf.get(AIModelName)
+        if not conf:
+            return ""
+        aikey = getEncryptKeys(conf["key"])
+        prompt = ("你是一名简答题批改专家。我会依次提供以下内容：\n"
+                  "<题目>: 简答题题干\n"
+                  "<参考答案>: 标准答案及关键要点\n"
+                  "<用户回答>: 用户的实际回答\n\n"
+                  "请按以下要求评判：\n"
+                  "1. 从整体语义上判断用户回答是否正确，是否准确覆盖了参考答案的关键要点\n"
+                  "2. 不要逐字比较，允许等价表述、同义替换\n"
+                  "3. 逐条核对关键要点，说明每条是否被覆盖\n"
+                  "4. 输出必须使用 Markdown 格式，并包含：\n"
+                  "   - **判断结果**：正确 / 部分正确 / 错误\n"
+                  "   - **关键点覆盖情况**：逐条列出关键点及其覆盖情况(已覆盖/部分覆盖/未覆盖)\n"
+                  "   - **判断过程**：简要说明整体评判理由")
+        content = f"<题目>:\n{ques}\n\n<参考答案>:\n{refAnswer}\n\n<用户回答>:\n{userAnswer}"
+        client = OpenAI(api_key=aikey, base_url=conf["base_url"])
+        response = client.chat.completions.create(
+            model=conf["model"],
+            messages=[
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": content},
+            ],
+            stream=False
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        logging.error(f"An error occurred while judging short answer with {AIModelName}: {e}")
+        return f"【错误】{AIModelName} 判断失败: {e}"
+
+
 def CreateExamTable(tablename, examRandom):
     # 查询数据库中是否存在该表（MySQL）
     sql = f"SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = '{tablename}'"
