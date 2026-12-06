@@ -32,10 +32,10 @@ from streamlit_timeline import st_timeline
 from xlsxwriter.workbook import Workbook
 
 from commFunc import (GenerExam, deepseek_AI, deepseek_AI_GenerQues,
-                      execute_sql, execute_sql_and_commit, getParam,
-                      getUserEDKeys, kimi_AI, kimi_AI_GenerQues, tongyi_AI,
-                      tongyi_AI_fib, tongyi_AI_GenerQues, updateActionUser,
-                      updatePyFileinfo)
+                      execute_sql, execute_sql_and_commit, fibJudge_AI,
+                      getParam, getUserEDKeys, kimi_AI, kimi_AI_GenerQues,
+                      tongyi_AI, tongyi_AI_fib, tongyi_AI_GenerQues,
+                      updateActionUser, updatePyFileinfo)
 from commModules import (ClearTables, clearModifyQues, get_update_content,
                          getStationCNALL, getVerInfo, reviseQues)
 from gd_weather import get_city_weather
@@ -349,7 +349,7 @@ def aboutInfo():
     st.subheader("关于本软件", divider="rainbow")
     st.subheader(":blue[Powered by Python and Streamlit]")
     cols_limit = 5
-    module_pack = ['Python', 'MySQL', 'Streamlit', 'Pandas', 'Python-Docx', 'Openpyxl', 'DeepSeek', 'Kimi', '通义千问', '通义万相']
+    module_pack = ['Python', 'MySQL', 'Streamlit', 'Pandas', 'Python-Docx', 'Openpyxl', 'DeepSeek', '通义万相']
     module_img = st.columns(cols_limit)
     for index, value in enumerate(module_pack):
         module_img[index % cols_limit].caption(value)
@@ -2788,11 +2788,8 @@ def exam(row):
                 with col2:
                     buttonDelAnalysis = st.button("删除本题答案解析")
                 if AIModelName == "Kimi大模型":
-                    AIModelType = st.radio(label="请设置模型版本", options=("标准", "长文本"), index=0, horizontal=True, help="标准为 moonshot-v1-8k(快), 长文本为 kimi-k2.5(默认)")
-                    if AIModelType == "标准":
-                        AIModel = "moonshot-v1-8k"
-                    elif AIModelType == "长文本":
-                        AIModel = "kimi-k2.5"
+                    AIModel = "kimi-k2.5"
+                    AIModelType = ""
                 elif AIModelName == "DeepSeek大模型":
                     AIModelType = st.radio(label="请设置模型版本", options=("Pro", "Flash"), index=1, horizontal=True, help="Pro为思考模式(较慢), Flash为非思考模式(较快, 默认)")
                     if AIModelType == "Pro":
@@ -3728,6 +3725,31 @@ def getAllStations():
     return STATIONPACK, stationIndex
 
 
+def demo1():
+    st.subheader(":orange[A.I. 填空题答案判断]", divider="rainbow")
+    st.caption("整体语义判断, 而非逐字比较。多个空请用英文分号 ; 间隔")
+    col1, col2 = st.columns([1, 3])
+    with col1:
+        AIModelName = st.radio("选择判断模型", ("通义千问", "Kimi", "DeepSeek"), horizontal=False)
+    with col2:
+        text1 = st.text_area("挖空题干(空格用 () 表示)", value="发送清管器时，手动开启电动阀()，开度在10%左右，向发球筒内充油。当发球筒内充满油以后，打开发球筒上端()进行放气，注意控制开度，使其缓慢充油。开启电动阀3209、3211，关闭电动阀()，使清管器发送出站。")
+        text2 = st.text_area("标准答案(多空用 ; 分隔)", value="3209;排气阀;3210")
+        text3 = st.text_area("用户填空(多空用 ; 分隔)", placeholder="例如：3209;排气阀;3210")
+    buttonJudge = st.button("开始判断", type="primary")
+    if buttonJudge:
+        if text1 == "" or text2 == "" or text3 == "":
+            st.warning("请完整填写挖空题干、标准答案和用户填空")
+        else:
+            with st.spinner(f"正在使用 :red[{AIModelName}] 进行整体判断..."):
+                result = fibJudge_AI(text1, text2, text3, AIModelName)
+            if result.startswith("【错误】"):
+                st.error(result)
+            elif result:
+                st.markdown(result)
+            else:
+                st.error("判断失败, 请检查对应模型的 API 密钥配置或稍后重试")
+
+
 def displayUserManual():
     pdfFile = "./Demo/ETest使用手册.pdf"
     with open(pdfFile, "rb") as f:
@@ -3857,8 +3879,8 @@ if st.session_state.logged_in:
                         sac.MenuItem('登出', icon='box-arrow-right'),
                     ]),
                     sac.MenuItem('关于', icon='layout-wtf', children=[
-                        sac.MenuItem('Demo1', icon='view-list'),
-                        sac.MenuItem('Demo2', icon='view-list'),
+                        sac.MenuItem('填空题Demo', icon='view-list'),
+                        sac.MenuItem('简答题Demo', icon='view-list'),
                         sac.MenuItem('Changelog', icon='view-list'),
                         sac.MenuItem('Readme', icon='github'),
                         sac.MenuItem('使用手册', icon='question-diamond'),
@@ -4199,6 +4221,8 @@ if st.session_state.logged_in:
         ENCYPassword()
     elif selected == "登出":
         logout()
+    elif selected == "填空题Demo":
+        demo1()
     elif selected == "Changelog":
         changelog()
     elif selected == "Readme":

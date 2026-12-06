@@ -324,7 +324,7 @@ def tongyi_AI_fib(ques, ques2, useModel='qwen-plus'):
 
 def kimi_AI(ques, option, quesType, useModel='kimi-k2.5'):
     # Kimi(月之暗面) AI 解析模块
-    # 可选模型: kimi-k2.5(默认)、moonshot-v1-8k、moonshot-v1-32k、moonshot-v1-128k 等
+    # 可选模型: kimi-k2.5(默认)、kimi-k3、kimi-k3.1-pro 等
     try:
         aikey = getEncryptKeys("kimi")
         contentStr = generContent(ques, option, quesType)
@@ -354,7 +354,7 @@ def kimi_AI(ques, option, quesType, useModel='kimi-k2.5'):
 
 def kimi_AI_GenerQues(reference, quesType, quesCount, useModel='kimi-k2.5'):
     # Kimi(月之暗面) AI 出题模块
-    # 可选模型: kimi-k2.5(默认)、moonshot-v1-8k、moonshot-v1-32k、moonshot-v1-128k 等
+    # 可选模型: kimi-k2.5(默认)、kimi-k3、kimi-k3.1-pro 等
     try:
         aikey = getEncryptKeys("kimi")
         prompt = f"您是一名专业老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
@@ -379,6 +379,45 @@ def kimi_AI_GenerQues(reference, quesType, quesCount, useModel='kimi-k2.5'):
     except Exception as e:
         logging.error(f"An error occurred while generating questions with Kimi AI: {e}")
         return ""
+
+
+def fibJudge_AI(ques, stdAnswer, userAnswer, AIModelName="通义千问"):
+    # 填空题答案整体判断模块: 依据挖空题干+标准答案+用户答案, 从整句语义判断对错, 返回 Markdown 格式的判断结果与思路
+    # AIModelName 可选: 通义千问(默认) / Kimi / DeepSeek
+    try:
+        modelConf = {
+            "通义千问": {"key": "tyqw", "base_url": "https://dashscope.aliyuncs.com/compatible-mode/v1", "model": "qwen-plus"},
+            "Kimi": {"key": "kimi", "base_url": "https://api.moonshot.cn/v1", "model": "kimi-k2.5"},
+            "DeepSeek": {"key": "deepseek", "base_url": "https://api.deepseek.com", "model": "deepseek-flash"},
+        }
+        conf = modelConf.get(AIModelName)
+        if not conf:
+            return ""
+        aikey = getEncryptKeys(conf["key"])
+        prompt = ("你是一名填空题批改专家。我会依次提供以下内容：\n"
+                  "<挖空题干>: 包含一个或多个空格()的题目原文\n"
+                  "<标准答案>: 每个空的正确答案，多个空用英文分号;分隔，按顺序一一对应\n"
+                  "<用户答案>: 用户填写的答案，多个空用英文分号;分隔，按顺序一一对应\n\n"
+                  "请按以下要求判断：\n"
+                  "1. 将用户答案依次填入题干空格中，从整句语义上判断用户答案是否正确\n"
+                  "2. 不要逐字比较，重点判断语义是否等价、是否准确表达了标准答案的含义(允许同义词、等价表述、单位换算等)\n"
+                  "3. 输出必须使用 Markdown 格式，并包含两部分：\n"
+                  "   - **判断结果**：明确给出「正确」或「错误」\n"
+                  "   - **判断思路**：逐个空简要说明对错及判断依据")
+        content = f"<挖空题干>:\n{ques}\n\n<标准答案>:\n{stdAnswer}\n\n<用户答案>:\n{userAnswer}"
+        client = OpenAI(api_key=aikey, base_url=conf["base_url"])
+        response = client.chat.completions.create(
+            model=conf["model"],
+            messages=[
+                {"role": "system", "content": prompt},
+                {"role": "user", "content": content},
+            ],
+            stream=False
+        )
+        return response.choices[0].message.content
+    except Exception as e:
+        logging.error(f"An error occurred while judging fill-in-the-blank with {AIModelName}: {e}")
+        return f"【错误】{AIModelName} 判断失败: {e}"
 
 
 def CreateExamTable(tablename, examRandom):
