@@ -33,9 +33,9 @@ from xlsxwriter.workbook import Workbook
 
 from commFunc import (GenerExam, deepseek_AI, deepseek_AI_GenerQues,
                       execute_sql, execute_sql_and_commit, getParam,
-                      getUserEDKeys, qianfan_AI, qianfan_AI_GenerQues,
-                      updateActionUser, updatePyFileinfo, xunfei_xh_AI,
-                      xunfei_xh_AI_fib, xunfei_xh_AI_GenerQues)
+                      getUserEDKeys, kimi_AI, kimi_AI_GenerQues, tongyi_AI,
+                      tongyi_AI_fib, tongyi_AI_GenerQues, updateActionUser,
+                      updatePyFileinfo)
 from commModules import (ClearTables, clearModifyQues, get_update_content,
                          getStationCNALL, getVerInfo, reviseQues)
 from gd_weather import get_city_weather
@@ -349,7 +349,7 @@ def aboutInfo():
     st.subheader("关于本软件", divider="rainbow")
     st.subheader(":blue[Powered by Python and Streamlit]")
     cols_limit = 5
-    module_pack = ['Python', 'MySQL', 'Streamlit', 'Pandas', 'Python-Docx', 'Openpyxl', 'DeepSeek', 'iFlytek Spark', 'ERNIE Qianfan', '通义万相']
+    module_pack = ['Python', 'MySQL', 'Streamlit', 'Pandas', 'Python-Docx', 'Openpyxl', 'DeepSeek', 'Kimi', '通义千问', '通义万相']
     module_img = st.columns(cols_limit)
     for index, value in enumerate(module_pack):
         module_img[index % cols_limit].caption(value)
@@ -1324,11 +1324,11 @@ def AIGenerQues():
                         with infoArea.container(border=True):
                             st.info(f"正在使用 :red[{AIModelName}大模型] 进行:blue[{quesType}] 试题生成, 请稍等...")
                         if AIModelName == "Kimi":
-                            ques = qianfan_AI_GenerQues(quesRefer, quesType, quesCount, "ERNIE-Speed-8K")
+                            ques = kimi_AI_GenerQues(quesRefer, quesType, quesCount)
                         elif AIModelName == "DeepSeek":
                             ques = deepseek_AI_GenerQues(quesRefer, quesType, quesCount)
                         elif AIModelName == "通义千问":
-                            ques = xunfei_xh_AI_GenerQues(quesRefer, quesType, quesCount)
+                            ques = tongyi_AI_GenerQues(quesRefer, quesType, quesCount)
                         else:
                             ques = ""
                         quesPack = ques.split("题型")
@@ -2277,7 +2277,7 @@ def actionDelQM(quesID, tablename, mRow):
 
 def aboutReadme():
     new_content = ''
-    package_pack = ['Streamlit', 'Pandas', 'Plotly', 'Openai', 'Qianfan', 'Folium', 'Python-docx', 'Openpyxl', 'XlsxWriter']
+    package_pack = ['Streamlit', 'Pandas', 'Plotly', 'Openai', 'Moonshot', 'Folium', 'Python-docx', 'Openpyxl', 'XlsxWriter']
     with open('./README.md', 'r', encoding='utf-8') as file:
         lines = file.readlines()
 
@@ -2567,7 +2567,7 @@ def calcScore():
                             if b1 != -1:
                                 fibQues = f"{fibQues[:b1]}({value}){fibQues[b1 + 2:]}"
                                 fibQues2 = f"{fibQues2[:c1]}({quesAP[index]}){fibQues2[c1 + 2:]}"
-                        fibAI = xunfei_xh_AI_fib(fibQues, fibQues2)
+                        fibAI = tongyi_AI_fib(fibQues, fibQues2)
                         if fibAI != "" and fibAI.find("无法直接回答") == -1 and fibAI.find("尚未查询") == -1 and fibAI.find("我不确定您想要表达什么意思") == -1 and fibAI.find("由于信息不足，无法给出准确答案") == -1 and fibAI.find("无法确定正确答案") == -1 and fibAI.find("无法提供准确答案") == -1:
                             if st.session_state.debug:
                                 print(f"debug: [{row[3]}] [Q:{row[0]} / A:{row[2]}] / A.I.判断: [{fibAI}]")
@@ -2788,11 +2788,11 @@ def exam(row):
                 with col2:
                     buttonDelAnalysis = st.button("删除本题答案解析")
                 if AIModelName == "Kimi大模型":
-                    AIModelType = st.radio(label="请设置生成内容类型", options=("简洁", "详细"), index=0, horizontal=True, help="返回结果类型, 详细型附加了很多解释内容")
-                    if AIModelType == "简洁":
-                        AIModel = "ERNIE Speed-AppBuilder"
-                    elif AIModelType == "详细":
-                        AIModel = "ERNIE-Speed-8K"
+                    AIModelType = st.radio(label="请设置模型版本", options=("标准", "长文本"), index=0, horizontal=True, help="标准为 moonshot-v1-8k(快), 长文本为 kimi-k2.5(默认)")
+                    if AIModelType == "标准":
+                        AIModel = "moonshot-v1-8k"
+                    elif AIModelType == "长文本":
+                        AIModel = "kimi-k2.5"
                 elif AIModelName == "DeepSeek大模型":
                     AIModelType = st.radio(label="请设置模型版本", options=("Pro", "Flash"), index=1, horizontal=True, help="Pro为思考模式(较慢), Flash为非思考模式(较快, 默认)")
                     if AIModelType == "Pro":
@@ -2809,9 +2809,9 @@ def exam(row):
                         else:
                             st.info(f"正在使用 :red[{AIModelName.replace('大模型', '')}] 获取答案解析, 内容不能保证正确, 仅供参考! 请稍等...")
                     if AIModelName == "Kimi大模型":
-                        AIAnswer = qianfan_AI(row[1], AIModel, option, row[4])
+                        AIAnswer = kimi_AI(row[1], option, row[4], AIModel)
                     elif AIModelName == "通义千问大模型":
-                        AIAnswer = xunfei_xh_AI(row[1], option, row[4])
+                        AIAnswer = tongyi_AI(row[1], option, row[4])
                     elif AIModelName == "DeepSeek大模型":
                         AIAnswer = deepseek_AI(row[1], option, row[4], AIModel, AIModelThinking)
                     AIAnswerInfo.empty()
@@ -2856,7 +2856,7 @@ def manualFIB(rowID):
             b1 = fibQues.find("()")
             if b1 != -1:
                 fibQues = f"{fibQues[:b1]}({each}){fibQues[b1 + 2:]}"
-        fibAI = xunfei_xh_AI_fib(userAP, fibQues)
+        fibAI = tongyi_AI_fib(userAP, fibQues)
 
     return fibAI
 
@@ -3857,6 +3857,8 @@ if st.session_state.logged_in:
                         sac.MenuItem('登出', icon='box-arrow-right'),
                     ]),
                     sac.MenuItem('关于', icon='layout-wtf', children=[
+                        sac.MenuItem('Demo1', icon='view-list'),
+                        sac.MenuItem('Demo2', icon='view-list'),
                         sac.MenuItem('Changelog', icon='view-list'),
                         sac.MenuItem('Readme', icon='github'),
                         sac.MenuItem('使用手册', icon='question-diamond'),
@@ -4153,7 +4155,7 @@ if st.session_state.logged_in:
                 AIModel.append(value[0])
                 if value[1] == 1:
                     AIModelIndex = index
-            st.radio("选择LLM大模型", options=AIModel, index=AIModelIndex, key="AIModel", horizontal=True, on_change=updateAIModel, help="通义千问输出质量高, 规范引用准确, 建议选用;Kimi输出速度快, 内容可用;DeepSeek内容准确性相对高一些")
+            st.radio("选择LLM大模型", options=AIModel, index=AIModelIndex, key="AIModel", horizontal=True, on_change=updateAIModel, help="DeepSeek擅长数理逻辑推理拆解；通义千问综合均衡、多模态与业务解析能力突出；Kimi优势在于长文档内的内容解析与原文溯源。")
         st.divider()
         buttonReset = st.button("重置所有设置", type="primary")
         if buttonReset:

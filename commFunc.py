@@ -219,102 +219,166 @@ def deepseek_AI_GenerQues(reference, quesType, quesCount, useModel='deepseek-fla
         return ""
 
 
-def qianfan_AI(ques, AImodel, option, quesType):
-    aikeyAK = getEncryptKeys("qianfan_ak")
-    aikeySK = getEncryptKeys("qianfan_sk")
-    contentStr = generContent(ques, option, quesType)
-    if contentStr != "":
-        os.environ["QIANFAN_ACCESS_KEY"] = aikeyAK
-        os.environ["QIANFAN_SECRET_KEY"] = aikeySK
-        #prompt = "我会给你<题目>和<题型>和<选项>，请依据你的行业知识和给定的选项，选择正确的答案，并给出对应的做题推导过程，输出内容请严格按以下要求执行：\n推导过程逐步思考，从知识本身出发给出客观的解析内容，但只输出核心内容\n输出内容尽量【简洁明了】，但不能缺失核心推导过程\n输出如果有国家标准或行业规范需要提供来源出处，若能检索到具体出处，需要精确到是【第几条】，并引用\n最后做一个小结，需要强调正确答案是什么，并输出详细推导过程\n判断题直接给出对错并输出推导过程\n填空题直接给出答案并输出推导过程"
-        prompt = "我会给你<题目>和<题型>和<选项>，请依据你的行业知识和给定的选项，选择正确的答案，并给出解题推导过程。请注意，推导过程必须逐步思考，从知识本身出发给出客观的解析内容，但仅限于核心内容。输入内容必须简明扼要，但不能缺少核心推导过程。如果有国家标准或行业规范需要引用，请提供相关出处，若能检索到具体出处，需要精确到是第几条，并引用。最后，总结正解，强调正确答案并提供详尽的推导过程。对于判断题直接给出对错并解释推断过程。对于填空题直接给出答案并解释推导过程。"
-        chat_comp = qianfan.ChatCompletion()
-        resp = chat_comp.do(model=f"{AImodel}", messages=[{
-            "role": "user",
-            "content": f"{prompt}{contentStr}"
-        }])
-        return resp["body"]["result"]
+def get_deepseek_balance():
+    aikey = getEncryptKeys("deepseek")
+    url = "https://api.deepseek.com/user/balance"
+
+    payload={}
+    headers = {
+    'Accept': 'application/json',
+    'Authorization': f'Bearer {aikey}'
+    }
+
+    response = requests.request("GET", url, headers=headers, data=payload)
+
+    info = response.json()
+    if info['is_available']:
+        print("账户: 有效")
     else:
+        print("账户: 无效")
+    temp = info['balance_infos'][0]
+    print(f"余额: {temp['total_balance']} {temp['currency']}")
+
+
+def tongyi_AI(ques, option, quesType, useModel='qwen-plus', thinking=False):
+    # 通义千问 AI 解析模块
+    # 可选模型: qwen-plus(默认)、qwen-max、qwen-turbo 等; thinking=True 启用思考模式(如 qwen3 系列)
+    try:
+        aikey = getEncryptKeys("tyqw")
+        contentStr = generContent(ques, option, quesType)
+        if contentStr:
+            client = OpenAI(api_key=aikey, base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
+            response = client.chat.completions.create(
+                model=useModel,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "你是一个专家，我会给你<题目>和<题型>和<选项>，请依据你的行业知识和给定的选项，选择正确的答案，并给出解题推导过程。要求：\n1. 给出每个选项的对错, 判断题和填空题直接给出答案和解析过程\n2. 生成内容应清晰、精确、详尽并易于理解\n3. 输出如果有国家标准或行业规范需要提供来源出处, 若能检索到具体出处, 需要精确到是第几条, 并引用\n4. 不输出原题, 但要输出选项, 并给出每个选项的解析过程\n5. 解析内容每行不要超过40个字, 但是可以多行\n6. 着重显示正确的答案并给出一个详尽的小结"
+                    },
+                    {
+                        "role": "user",
+                        "content": f"{contentStr}"
+                    },
+                ],
+                stream=False,
+                extra_body={"enable_thinking": thinking}
+            )
+            return response.choices[0].message.content
+        else:
+            return ""
+    except Exception as e:
+        logging.error(f"An error occurred while calling Tongyi Qianwen AI: {e}")
         return ""
 
 
-def xunfei_xh_AI(ques, option, quesType):
-    aikey = getEncryptKeys("xfxh")
-    contentStr = generContent(ques, option, quesType)
-    if contentStr != "":
-        #prompt = "我会给你<题目>和<题型>和<选项>，请根据你的行业知识以及给你的选项选出正确答案，并给出对应的做题推导过程，输出内容请严格按以下要求执行：\n以markdown的格式输出\n推导过程逐步思考，从知识本身出发给出客观的解析内容，但只输出核心内容\n输出内容尽量【简洁明了】，但不能缺失核心推导过程\n输出如果有国家标准或行业规范需要提供来源出处，若能检索到具体出处，需要精确到是【第几条】，并引用\n最后做一个小结，需要强调正确答案是什么，并输出详细推导过程\n判断题直接给出正确或错误的答案，并输出推导过程\n填空题直接给出答案并输出推导过程\n输出每行不要超过40个字"
-        prompt = "我会给你<题目>和<题型>和<选项>，请依据你的行业知识和给定的选项，选择正确的答案，并给出解题推导过程。请注意，推导过程必须逐步思考，从知识本身出发给出客观的解析内容，但仅限于核心内容。输入内容必须简明扼要，但不能缺少核心推导过程。如果有国家标准或行业规范需要引用，请提供相关出处，若能检索到具体出处，需要精确到是第几条，并引用。最后，总结正解，强调正确答案并提供详尽的推导过程。对于判断题直接给出对错并解释推断过程。对于填空题直接给出答案并解释推导过程。"
-        client = OpenAI(api_key=aikey, base_url='https://spark-api-open.xf-yun.com/v1')
+def tongyi_AI_GenerQues(reference, quesType, quesCount, useModel='qwen-plus', thinking=False):
+    # 通义千问 AI 出题模块
+    # 可选模型: qwen-plus(默认)、qwen-max、qwen-turbo 等; thinking=True 启用思考模式(如 qwen3 系列)
+    try:
+        aikey = getEncryptKeys("tyqw")
+        prompt = f"您是一名专业老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
+        prompt = prompt + "\n请按照以下格式出题\n题型: \n试题: \n选项: \n标准答案: \n试题解析: \n\n按以下内容出题\n参考资料:\n"
+        client = OpenAI(api_key=aikey, base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
+        response = client.chat.completions.create(
+            model=useModel,
+            messages=[
+                {
+                    "role": "system",
+                    "content": prompt
+                },
+                {
+                    "role": "user",
+                    "content": reference
+                },
+            ],
+            stream=False,
+            extra_body={"enable_thinking": thinking}
+        )
+
+        return response.choices[0].message.content
+    except Exception as e:
+        logging.error(f"An error occurred while generating questions with Tongyi Qianwen AI: {e}")
+        return ""
+
+
+def tongyi_AI_fib(ques, ques2, useModel='qwen-plus'):
+    # 通义千问 填空题答案评判模块
+    try:
+        aikey = getEncryptKeys("tyqw")
+        prompt = "我给你一行话，请根据我给你的参考资料判断提供的答案替换参考资料中括号内的内容后是否正确，不做推导过程，只输出正确还是错误，格式如下:<参考资料>:\n\n<答案>:\n\n"
+        client = OpenAI(api_key=aikey, base_url="https://dashscope.aliyuncs.com/compatible-mode/v1")
         completion = client.chat.completions.create(
-            model='4.0Ultra',
+            model=useModel,
             messages=[
                 {
                     "role": "user",
-                    "content": f"{prompt}{contentStr}"
+                    "content": f"{prompt}\n<参考资料>:\n\n{ques2}\n\n<答案>:\n\n{ques}"
                 }
             ]
         )
-        if completion.code == 0:
-            return completion.choices[0].message.content
+        return completion.choices[0].message.content
+    except Exception as e:
+        logging.error(f"An error occurred while judging fill-in-the-blank with Tongyi Qianwen AI: {e}")
+        return ""
+
+
+def kimi_AI(ques, option, quesType, useModel='kimi-k2.5'):
+    # Kimi(月之暗面) AI 解析模块
+    # 可选模型: kimi-k2.5(默认)、moonshot-v1-8k、moonshot-v1-32k、moonshot-v1-128k 等
+    try:
+        aikey = getEncryptKeys("kimi")
+        contentStr = generContent(ques, option, quesType)
+        if contentStr:
+            client = OpenAI(api_key=aikey, base_url="https://api.moonshot.cn/v1")
+            response = client.chat.completions.create(
+                model=useModel,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "你是一个专家，我会给你<题目>和<题型>和<选项>，请依据你的行业知识和给定的选项，选择正确的答案，并给出解题推导过程。要求：\n1. 给出每个选项的对错, 判断题和填空题直接给出答案和解析过程\n2. 生成内容应清晰、精确、详尽并易于理解\n3. 输出如果有国家标准或行业规范需要提供来源出处, 若能检索到具体出处, 需要精确到是第几条, 并引用\n4. 不输出原题, 但要输出选项, 并给出每个选项的解析过程\n5. 解析内容每行不要超过40个字, 但是可以多行\n6. 着重显示正确的答案并给出一个详尽的小结"
+                    },
+                    {
+                        "role": "user",
+                        "content": f"{contentStr}"
+                    },
+                ],
+                stream=False
+            )
+            return response.choices[0].message.content
         else:
             return ""
-    else:
+    except Exception as e:
+        logging.error(f"An error occurred while calling Kimi AI: {e}")
         return ""
 
 
-def xunfei_xh_AI_GenerQues(reference, quesType, quesCount):
-    aikey = getEncryptKeys("xfxh")
-    prompt = f"您是一名专业老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项\n9. 选项中不要加强调符号"
-    prompt = prompt + "\n请按照以下格式出题\n题型: \n试题: \n选项: \n标准答案: \n试题解析: \n\n按以下内容出题\n参考资料:\n"
-    client = OpenAI(api_key=aikey, base_url='https://spark-api-open.xf-yun.com/v1')
-    completion = client.chat.completions.create(
-        model='4.0Ultra',
-        messages=[
-            {
-                "role": "user",
-                "content": f"{prompt}{reference}"
-            }
-        ]
-    )
-    if completion.code == 0:
-        return completion.choices[0].message.content
-    else:
+def kimi_AI_GenerQues(reference, quesType, quesCount, useModel='kimi-k2.5'):
+    # Kimi(月之暗面) AI 出题模块
+    # 可选模型: kimi-k2.5(默认)、moonshot-v1-8k、moonshot-v1-32k、moonshot-v1-128k 等
+    try:
+        aikey = getEncryptKeys("kimi")
+        prompt = f"您是一名专业老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
+        prompt = prompt + "\n请按照以下格式出题\n题型: \n试题: \n选项: \n标准答案: \n试题解析: \n\n按以下内容出题\n参考资料:\n"
+        client = OpenAI(api_key=aikey, base_url="https://api.moonshot.cn/v1")
+        response = client.chat.completions.create(
+            model=useModel,
+            messages=[
+                {
+                    "role": "system",
+                    "content": prompt
+                },
+                {
+                    "role": "user",
+                    "content": reference
+                },
+            ],
+            stream=False
+        )
+
+        return response.choices[0].message.content
+    except Exception as e:
+        logging.error(f"An error occurred while generating questions with Kimi AI: {e}")
         return ""
-
-
-def xunfei_xh_AI_fib(ques, ques2):
-    aikey = getEncryptKeys("xfxh")
-    prompt = "我给你一行话，请根据我给你的参考资料判断提供的答案替换参考资料中括号内的内容后是否正确，不做推导过程，只输出正确还是错误，格式如下:<参考资料>:\n\n<答案>:\n\n"
-    client = OpenAI(api_key=aikey, base_url='https://spark-api-open.xf-yun.com/v1')
-    completion = client.chat.completions.create(
-        model='4.0Ultra',
-        messages=[
-            {
-                "role": "user",
-                "content": f"{prompt}\n<参考资料>:\n\n{ques2}\n\n<答案>:\n\n{ques}"
-            }
-        ]
-    )
-    if completion.code == 0:
-        return completion.choices[0].message.content
-    else:
-        return ""
-
-
-def qianfan_AI_GenerQues(reference, quesType, quesCount, AImodel):
-    aikeyAK = getEncryptKeys("qianfan_ak")
-    aikeySK = getEncryptKeys("qianfan_sk")
-    os.environ["QIANFAN_ACCESS_KEY"] = aikeyAK
-    os.environ["QIANFAN_SECRET_KEY"] = aikeySK
-    prompt = f"您是一名专业老师，需要出{quesCount}道{quesType}类型的试题，请按照以下要求进行：\n1. 依据参考资料给出的内容出题\n2. 基于生成的试题和标准答案逐步推导，输出相应的试题解答，尽可能简明扼要\n3. 填空题没有选项\n4. 判断题选项为A. 正确和B. 错误\n5. 结尾有分割线，同一道题内没有分割线\n6. 单选题和多选题标准答案只含选项，不含内容\n7. 必须是{quesType}题型\n8. 题干中不显示选项"
-    prompt = prompt + "\n请按照以下格式出题\n题型: \n试题: \n选项: \n标准答案: \n试题解析: \n\n按以下内容出题\n参考资料:\n"
-    chat_comp = qianfan.ChatCompletion()
-    resp = chat_comp.do(model=f"{AImodel}", messages=[{
-        "role": "user",
-        "content": f"{prompt}{reference}"
-    }])
-
-    return resp["body"]["result"]
 
 
 def CreateExamTable(tablename, examRandom):
@@ -551,27 +615,6 @@ def updatePyFileinfo():
                         sql = f"UPDATE verinfo SET pyLM = {file_mtime}, pyMC = pyMC + 1 where pyFile = '{pyFile}'"
                         # 执行SQL更新语句并提交事务
                         execute_sql_and_commit(conn2, cur2, sql)
-
-
-def get_deepseek_balance():
-    aikey = getEncryptKeys("deepseek")
-    url = "https://api.deepseek.com/user/balance"
-
-    payload={}
-    headers = {
-    'Accept': 'application/json',
-    'Authorization': f'Bearer {aikey}'
-    }
-
-    response = requests.request("GET", url, headers=headers, data=payload)
-
-    info = response.json()
-    if info['is_available']:
-        print("账户: 有效")
-    else:
-        print("账户: 无效")
-    temp = info['balance_infos'][0]
-    print(f"余额: {temp['total_balance']} {temp['currency']}")
 
 
 conn2 = get_connection()

@@ -84,6 +84,7 @@ pylint
 qcol
 qianfan
 QIANFAN
+Qianwen
 questable
 questionaff
 questo
@@ -100,6 +101,7 @@ STMTVTAB
 streamlit
 studyinfo
 Tianjing
+tongyi
 turnfunc
 turnnumber
 tywx
